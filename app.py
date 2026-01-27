@@ -55,6 +55,23 @@ def attempt_transmission(packet):
 
 
 
+earth = Earth()
+sat1 = Satellite("Sat-1", 100)
+sat2 = Satellite("Sat-2", 200)
+sat3 = Satellite("Sat-3", 300)
+sat4 = Satellite("Sat-4", 400)
+
+p_final = Packet("Hi from Earth!!!", sat3 , sat4)
+p_earth_to_sat3 = RelayPacket(RelayPacket(RelayPacket(p_final, sat2, sat3), sat1, sat2), earth ,sat1)
+
+
+message = p_earth_to_sat3
+
+
+try:
+    attempt_transmission(message)
+except BrokenConnectionError:
+    print("Transmission failed")
 
 
 
