@@ -1,44 +1,62 @@
-from space_network_lib import (SpaceEntity, Packet, SpaceNetwork, TemporalInterferenceError,
-                               DataCorruptedError, LinkTerminatedError, OutOfRangeError)
+from space_network_lib import *
 import time
-
-
-
-class Satellite(SpaceEntity):
-    def receive_signal(self, packet: Packet):
-        print(f"[{self.name}] Received: {packet}.")
-
-
-network = SpaceNetwork(level=3)
-sat1 = Satellite("Sat1", 100)
-sat2 = Satellite("Sat2", 200)
-my_packet = Packet("Important Data", sat1, sat2)
-
-
 
 class BrokenConnectionError(Exception):
     pass
 
-def transmission_attempt(packet):
+class Satellite(SpaceEntity):
+
+    def receive_signal(self, packet: Packet):
+        if isinstance(packet, RelayPacket):
+            inner_packet = packet.data
+            print(f"Unwrapping and forwarding to {inner_packet.receiver}")
+            attempt_transmission(inner_packet)
+        else:
+            print(f"Final destination reached: {packet.data}")
+
+
+class RelayPacket(Packet):
+    def __init__(self, packet_to_relay, sender, proxy):
+        super().__init__(data=packet_to_relay, sender=sender, receiver=proxy)
+        self.sender = sender
+
+    def __repr__(self):
+        return f"RelayPacket (Relaying [{self.data}] to {self.receiver} from {self.sender})"
+
+
+
+
+class Earth(SpaceEntity):
+    def __init__(self):
+        super().__init__(name="Earth", distance_from_earth=0)
+    def receive_signal(self, packet: Packet):
+        pass
+
+
+def attempt_transmission(packet):
+    space_network = SpaceNetwork(level=5)
     while True:
         try:
-            network.send(packet)
-
-            break
+            space_network.send(packet)
         except TemporalInterferenceError:
             print("Interference, waiting...")
             time.sleep(2)
         except DataCorruptedError:
             print("Data corrupted, retrying...")
-
         except LinkTerminatedError:
-            print("lost Link")
-            raise BrokenConnectionError()
+            print("Link lost")
+            raise BrokenConnectionError
         except OutOfRangeError:
-            print("Target out of range")
-            raise BrokenConnectionError()
+            print("Satellite is out of range")
+            raise BrokenConnectionError
 
-try:
-    transmission_attempt(my_packet)
-except BrokenConnectionError:
-    print("Transmission failed")
+        else:
+            break
+
+
+
+
+
+
+
+
